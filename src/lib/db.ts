@@ -5,11 +5,17 @@ let _db: Client | null = null;
 export function getDb(): Client {
   if (_db) return _db;
 
-  const url = process.env.DATABASE_URL || "file:./data/rental.db";
+  const url =
+    process.env.DATABASE_URL ||
+    process.env.TURSO_DATABASE_URL ||
+    "file:./data/rental.db";
 
   _db = createClient({
     url,
-    authToken: process.env.DATABASE_AUTH_TOKEN || undefined,
+    authToken:
+      process.env.DATABASE_AUTH_TOKEN ||
+      process.env.TURSO_AUTH_TOKEN ||
+      undefined,
   });
 
   return _db;
