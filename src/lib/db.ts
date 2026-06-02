@@ -102,6 +102,63 @@ export async function initializeDatabase(): Promise<void> {
         )
       `);
 
+      // Migrate: add any missing columns to applications table
+      const appColumns: { name: string; def: string }[] = [
+        { name: "first_name", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "last_name", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "email", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "phone", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "date_of_birth", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "ssn", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "photo_url", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "current_address", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "current_city", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "current_state", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "current_zip", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "current_duration", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "current_landlord", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "current_landlord_phone", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "current_rent", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "previous_address", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "previous_city", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "previous_state", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "previous_zip", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "previous_duration", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "previous_landlord", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "previous_landlord_phone", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "employer", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "employer_address", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "employer_phone", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "position", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "start_date", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "supervisor", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "monthly_income", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "bank_name", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "account_type", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "has_felony", def: "TEXT NOT NULL DEFAULT 'no'" },
+        { name: "felony_explanation", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "deposit_paid", def: "TEXT NOT NULL DEFAULT 'no'" },
+        { name: "deposit_amount", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "payment_method", def: "TEXT NOT NULL DEFAULT ''" },
+        { name: "payment_screenshot_url", def: "TEXT NOT NULL DEFAULT ''" },
+      ];
+      const existingCols = await db.execute("PRAGMA table_info(applications)");
+      const existingNames = new Set(existingCols.rows.map((r: any) => r.name));
+      for (const { name, def } of appColumns) {
+        if (!existingNames.has(name)) {
+          try {
+            await db.execute(`ALTER TABLE applications ADD COLUMN ${name} ${def}`);
+          } catch {
+            // column may have been added concurrently or already exists
+          }
+        }
+      }
+      if (!existingNames.has("updated_at")) {
+        try {
+          await db.execute(`ALTER TABLE applications ADD COLUMN updated_at TEXT NOT NULL DEFAULT (datetime('now'))`);
+        } catch {}
+      }
+
       const defaultSettings: Record<string, string> = {
         site_title: "Rental Application",
         site_subtitle: "Please complete all sections of the application form",
