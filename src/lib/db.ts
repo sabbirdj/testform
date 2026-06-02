@@ -158,6 +158,16 @@ export async function initializeDatabase(): Promise<void> {
           await db.execute(`ALTER TABLE applications ADD COLUMN updated_at TEXT NOT NULL DEFAULT (datetime('now'))`);
         } catch {}
       }
+      if (!existingNames.has("status")) {
+        try {
+          await db.execute(`ALTER TABLE applications ADD COLUMN status TEXT NOT NULL DEFAULT 'pending'`);
+        } catch {}
+      }
+      if (!existingNames.has("created_at")) {
+        try {
+          await db.execute(`ALTER TABLE applications ADD COLUMN created_at TEXT NOT NULL DEFAULT (datetime('now'))`);
+        } catch {}
+      }
 
       const defaultSettings: Record<string, string> = {
         site_title: "Rental Application",
