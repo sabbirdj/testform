@@ -1,0 +1,111 @@
+import { createClient } from "@libsql/client";
+import path from "path";
+
+const dbPath = process.env.DATABASE_URL || "file:./data/rental.db";
+
+let dbPathResolved = dbPath;
+if (dbPath.startsWith("file:")) {
+  const relative = dbPath.replace("file:", "");
+  if (!path.isAbsolute(relative)) {
+    dbPathResolved = `file:${path.join(process.cwd(), relative)}`;
+  }
+}
+
+export const db = createClient({
+  url: dbPathResolved.startsWith("file:") ? dbPathResolved : dbPath,
+  authToken: process.env.DATABASE_AUTH_TOKEN || undefined,
+});
+
+export async function initializeDatabase(): Promise<void> {
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS applications (
+      id TEXT PRIMARY KEY,
+      first_name TEXT NOT NULL DEFAULT '',
+      last_name TEXT NOT NULL DEFAULT '',
+      email TEXT NOT NULL DEFAULT '',
+      phone TEXT NOT NULL DEFAULT '',
+      date_of_birth TEXT NOT NULL DEFAULT '',
+      ssn TEXT NOT NULL DEFAULT '',
+      photo_url TEXT NOT NULL DEFAULT '',
+
+      current_address TEXT NOT NULL DEFAULT '',
+      current_city TEXT NOT NULL DEFAULT '',
+      current_state TEXT NOT NULL DEFAULT '',
+      current_zip TEXT NOT NULL DEFAULT '',
+      current_duration TEXT NOT NULL DEFAULT '',
+      current_landlord TEXT NOT NULL DEFAULT '',
+      current_landlord_phone TEXT NOT NULL DEFAULT '',
+      current_rent TEXT NOT NULL DEFAULT '',
+
+      previous_address TEXT NOT NULL DEFAULT '',
+      previous_city TEXT NOT NULL DEFAULT '',
+      previous_state TEXT NOT NULL DEFAULT '',
+      previous_zip TEXT NOT NULL DEFAULT '',
+      previous_duration TEXT NOT NULL DEFAULT '',
+      previous_landlord TEXT NOT NULL DEFAULT '',
+      previous_landlord_phone TEXT NOT NULL DEFAULT '',
+
+      employer TEXT NOT NULL DEFAULT '',
+      employer_address TEXT NOT NULL DEFAULT '',
+      employer_phone TEXT NOT NULL DEFAULT '',
+      position TEXT NOT NULL DEFAULT '',
+      start_date TEXT NOT NULL DEFAULT '',
+      supervisor TEXT NOT NULL DEFAULT '',
+      monthly_income TEXT NOT NULL DEFAULT '',
+
+      bank_name TEXT NOT NULL DEFAULT '',
+      account_type TEXT NOT NULL DEFAULT '',
+
+      has_felony TEXT NOT NULL DEFAULT 'no',
+      felony_explanation TEXT NOT NULL DEFAULT '',
+
+      deposit_paid TEXT NOT NULL DEFAULT 'no',
+      deposit_amount TEXT NOT NULL DEFAULT '',
+
+      payment_method TEXT NOT NULL DEFAULT '',
+      payment_screenshot_url TEXT NOT NULL DEFAULT '',
+
+      status TEXT NOT NULL DEFAULT 'pending',
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+  `);
+
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    )
+  `);
+
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS sessions (
+      id TEXT PRIMARY KEY,
+      username TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      expires_at TEXT NOT NULL
+    )
+  `);
+
+  const defaultSettings: Record<string, string> = {
+    site_title: "Rental Application",
+    site_subtitle: "Please complete all sections of the application form",
+    success_message: "Your application has been submitted successfully! We will review it and get back to you soon.",
+    show_deposit: "true",
+    show_felony: "true",
+    show_previous_address: "true",
+    require_payment_proof: "true",
+    payment_methods: JSON.stringify([
+      { id: "zelle", name: "Zelle", label: "Pay via Zelle", qr_url: "", instructions: "Send payment to example@zelle.com", enabled: true },
+      { id: "cashapp", name: "Cash App", label: "Pay via Cash App", qr_url: "", instructions: "Send payment to $example", enabled: true },
+      { id: "chime", name: "Chime", label: "Pay via Chime", qr_url: "", instructions: "Send payment to @example", enabled: true },
+    ]),
+  };
+
+  for (const [key, value] of Object.entries(defaultSettings)) {
+    await db.execute({
+      sql: "INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)",
+      args: [key, value],
+    });
+  }
+}
