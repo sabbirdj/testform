@@ -1,13 +1,10 @@
-import { db, initializeDatabase } from "@/lib/db";
+import { getDb, initializeDatabase } from "@/lib/db";
 import { NextResponse } from "next/server";
 
-let initialized = false;
+export const dynamic = "force-dynamic";
 
 async function ensureDb() {
-  if (!initialized) {
-    await initializeDatabase();
-    initialized = true;
-  }
+  await initializeDatabase();
 }
 
 export async function GET(
@@ -15,6 +12,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   await ensureDb();
+  const db = getDb();
   const { id } = await params;
 
   const result = await db.execute({
@@ -34,6 +32,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   await ensureDb();
+  const db = getDb();
   const { id } = await params;
   const body = await request.json();
 
@@ -52,6 +51,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   await ensureDb();
+  const db = getDb();
   const { id } = await params;
 
   await db.execute({

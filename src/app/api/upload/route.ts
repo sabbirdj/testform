@@ -1,21 +1,17 @@
-import { initializeDatabase } from "@/lib/db";
 import { NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
+import { put } from "@vercel/blob";
 import path from "path";
 import fs from "fs/promises";
 import sharp from "sharp";
 
-let initialized = false;
+export const dynamic = "force-dynamic";
 
-async function ensureDb() {
-  if (!initialized) {
-    await initializeDatabase();
-    initialized = true;
-  }
+function isVercelBlobConfigured(): boolean {
+  return !!process.env.BLOB_READ_WRITE_TOKEN;
 }
 
 export async function POST(request: Request) {
-  await ensureDb();
   const formData = await request.formData();
 
   const file = formData.get("file") as File | null;
@@ -42,6 +38,16 @@ export async function POST(request: Request) {
   }
 
   const filename = `${type}_${uuidv4()}.${extension}`;
+
+  if (isVercelBlobConfigured()) {
+    const blob = await put(filename, processedBuffer, {
+      access: "public",
+      contentType: file.type.startsWith("image/") ? "image/jpeg" : file.type,
+    });
+
+    return NextResponse.json({ url: blob.url, filename });
+  }
+
   const uploadDir = path.join(process.cwd(), "public", "uploads");
   await fs.mkdir(uploadDir, { recursive: true });
   await fs.writeFile(path.join(uploadDir, filename), processedBuffer);

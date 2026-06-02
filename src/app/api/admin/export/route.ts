@@ -1,17 +1,15 @@
-import { db, initializeDatabase } from "@/lib/db";
+import { getDb, initializeDatabase } from "@/lib/db";
 import { NextResponse } from "next/server";
 
-let initialized = false;
+export const dynamic = "force-dynamic";
 
 async function ensureDb() {
-  if (!initialized) {
-    await initializeDatabase();
-    initialized = true;
-  }
+  await initializeDatabase();
 }
 
 export async function GET() {
   await ensureDb();
+  const db = getDb();
 
   const result = await db.execute(
     "SELECT * FROM applications ORDER BY created_at DESC"

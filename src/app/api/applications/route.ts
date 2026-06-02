@@ -1,18 +1,16 @@
-import { db, initializeDatabase } from "@/lib/db";
+import { getDb, initializeDatabase } from "@/lib/db";
 import { NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
 
-let initialized = false;
+export const dynamic = "force-dynamic";
 
 async function ensureDb() {
-  if (!initialized) {
-    await initializeDatabase();
-    initialized = true;
-  }
+  await initializeDatabase();
 }
 
 export async function GET() {
   await ensureDb();
+  const db = getDb();
 
   const result = await db.execute(
     "SELECT * FROM applications ORDER BY created_at DESC"
@@ -23,6 +21,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   await ensureDb();
+  const db = getDb();
 
   const body = await request.json();
   const id = uuidv4();

@@ -1,4 +1,4 @@
-import { db } from "./db";
+import { getDb } from "./db";
 
 const SESSION_EXPIRY_HOURS = 8;
 
@@ -20,6 +20,7 @@ export async function verifyPassword(password: string): Promise<boolean> {
 }
 
 export async function createSession(username: string): Promise<string> {
+  const db = getDb();
   const id = crypto.randomUUID();
   const expiresAt = new Date(
     Date.now() + SESSION_EXPIRY_HOURS * 60 * 60 * 1000
@@ -39,6 +40,7 @@ export async function createSession(username: string): Promise<string> {
 }
 
 export async function validateSession(sessionId: string): Promise<boolean> {
+  const db = getDb();
   const result = await db.execute({
     sql: "SELECT * FROM sessions WHERE id = ? AND expires_at > datetime('now')",
     args: [sessionId],
@@ -48,6 +50,7 @@ export async function validateSession(sessionId: string): Promise<boolean> {
 }
 
 export async function destroySession(sessionId: string): Promise<void> {
+  const db = getDb();
   await db.execute({
     sql: "DELETE FROM sessions WHERE id = ?",
     args: [sessionId],
